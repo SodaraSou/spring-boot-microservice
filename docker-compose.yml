@@ -1,0 +1,55 @@
+services:
+  postgres:
+    container_name: ms_pg_sql
+    image: postgres
+    environment:
+      POSTGRES_USER: sodarasou
+      POSTGRES_PASSWORD: sodarasou
+      PGDATA: /var/lib/postgresql/data
+    volumes:
+      - postgres:/var/lib/postgresql/data
+    ports:
+      - "5432:5432"
+    networks:
+      - microservices-net
+    restart: unless-stopped
+
+  mongodb:
+    container_name: ms_mongodb
+    image: mongo
+    environment:
+      MONGO_INITDB_ROOT_USERNAME: sodarasou
+      MONGO_INITDB_ROOT_PASSWORD: sodarasou
+    volumes:
+      - mongo:/data
+    ports:
+      - "27017:27017"
+
+  mongodb-express:
+    container_name: ms_mongodb_express
+    image: mongo-express
+    environment:
+      ME_CONFIG_MONGODB_ADMINUSERNAME: sodarasou
+      ME_CONFIG_MONGODB_ADMINPASSWORD: sodarasou
+      ME_CONFIG_MONGODB_SERVER: mongodb
+
+      ME_CONFIG_BASICAUTH_USERNAME: sodarasou
+      ME_CONFIG_BASICAUTH_PASSWORD: sodarasou
+    ports:
+      - "8081:8081"
+    restart: unless-stopped
+
+  mail-dev:
+    container_name: ms_mail_dev
+    image: maildev/maildev
+    ports:
+      - "1080:80"
+      - "1025:25"
+
+networks:
+  microservices-net:
+    driver: bridge
+
+volumes:
+  postgres:
+  mongo:

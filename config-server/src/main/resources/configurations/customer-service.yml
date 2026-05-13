@@ -1,0 +1,10 @@
+spring:
+  mongodb:
+    password: sodarasou
+    username: sodarasou
+    host: localhost
+    port: 27017
+    database: customer-service
+    authentication-database: admin
+server:
+  port: 8090
