@@ -1,0 +1,40 @@
+package com.sodarasou.ecommerce.controller;
+
+import com.sodarasou.ecommerce.dto.request.ProductPurchaseRequest;
+import com.sodarasou.ecommerce.dto.request.ProductRequest;
+import com.sodarasou.ecommerce.dto.response.ProductPurchaseResponse;
+import com.sodarasou.ecommerce.dto.response.ProductResponse;
+import com.sodarasou.ecommerce.service.ProductService;
+import jakarta.validation.Valid;
+import lombok.RequiredArgsConstructor;
+import org.springframework.http.ResponseEntity;
+import org.springframework.web.bind.annotation.*;
+
+import java.util.List;
+
+@RestController
+@RequestMapping("/api/v1/products")
+@RequiredArgsConstructor
+public class ProductController {
+    private final ProductService productService;
+
+    @PostMapping
+    public ResponseEntity<Integer> createProduct(@Valid @RequestBody ProductRequest request) {
+        return ResponseEntity.ok(productService.createProduct(request));
+    }
+
+    @PostMapping("/purchase")
+    public ResponseEntity<List<ProductPurchaseResponse>> purchaseProducts(@RequestBody List<ProductPurchaseRequest> request) {
+        return ResponseEntity.ok(productService.purchaseProducts(request));
+    }
+
+    @GetMapping("/{product-id}")
+    public ResponseEntity<ProductResponse> findProductById(@PathVariable("product-id") Integer productId) {
+        return ResponseEntity.ok(productService.findProductById(productId));
+    }
+
+    @GetMapping
+    public ResponseEntity<List<ProductResponse>> findAllProducts() {
+        return ResponseEntity.ok(productService.findAllProducts());
+    }
+}

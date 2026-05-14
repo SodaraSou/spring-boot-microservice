@@ -1,0 +1,69 @@
+package com.sodarasou.ecommerce.service;
+
+import com.sodarasou.ecommerce.dto.request.ProductPurchaseRequest;
+import com.sodarasou.ecommerce.dto.request.ProductRequest;
+import com.sodarasou.ecommerce.dto.response.ProductPurchaseResponse;
+import com.sodarasou.ecommerce.dto.response.ProductResponse;
+import com.sodarasou.ecommerce.exception.ProductNotFoundException;
+import com.sodarasou.ecommerce.exception.ProductPurchaseException;
+import com.sodarasou.ecommerce.mapper.ProductMapper;
+import com.sodarasou.ecommerce.repository.ProductRepository;
+import lombok.RequiredArgsConstructor;
+import org.springframework.stereotype.Service;
+
+import java.util.ArrayList;
+import java.util.Comparator;
+import java.util.List;
+
+@RequiredArgsConstructor
+@Service
+public class ProductService {
+    private final ProductRepository productRepository;
+    private final ProductMapper productMapper;
+
+    public Integer createProduct(ProductRequest request) {
+        var product = productMapper.toProduct(request);
+        return productRepository.save(product).getId();
+    }
+
+    public List<ProductPurchaseResponse> purchaseProducts(List<ProductPurchaseRequest> request) {
+        var productIds = request.stream().map(ProductPurchaseRequest::productId).toList();
+
+        var storedProducts = productRepository.findAllByIdInOrderById(productIds);
+        if(productIds.size() != storedProducts.size()) {
+            throw new ProductPurchaseException("One or more products not found for the provided IDs");
+        }
+
+        var storedRequest = request
+                .stream()
+                .sorted(Comparator.comparing(ProductPurchaseRequest::productId))
+                .toList();
+
+        var purchasedProducts = new ArrayList<ProductPurchaseResponse>();
+        for(int i = 0; i < storedProducts.size(); i++) {
+            var product = storedProducts.get(i);
+            var productRequest = storedRequest.get(i);
+            if(product.getAvailableQuantity() < productRequest.quantity()) {
+                throw new ProductPurchaseException("Insufficient quantity for product ID: " + product.getId());
+            }
+            var newAvailableQuantity = productRequest.quantity() - product.getAvailableQuantity();
+            product.setAvailableQuantity(newAvailableQuantity);
+            productRepository.save(product);
+            purchasedProducts.add(productMapper.toProductPurchaseResponse(product, productRequest.quantity()));
+        }
+
+        return purchasedProducts;
+    }
+
+    public ProductResponse findProductById(Integer productId) {
+        return productRepository.findById(productId)
+                .map(productMapper::toProductResponse)
+                .orElseThrow(() -> new ProductNotFoundException("Product not found with ID: " + productId));
+    }
+
+    public List<ProductResponse> findAllProducts() {
+        return productRepository.findAll().stream()
+                .map(productMapper::toProductResponse)
+                .toList();
+    }
+}
